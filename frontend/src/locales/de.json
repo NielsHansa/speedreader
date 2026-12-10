@@ -1,0 +1,50 @@
+{
+  "app": {
+    "name": "Speed Reader",
+    "login": "Anmelden",
+    "logout": "Abmelden",
+    "username": "Benutzername",
+    "password": "Passwort"
+  },
+  "library": {
+    "title": "Bibliothek",
+    "search": "Suche nach Titel…",
+    "filterByTag": "Nach Tag filtern",
+    "sort": {
+      "last_read": "Zuletzt gelesen",
+      "title": "Titel",
+      "created": "Zuletzt hinzugefügt"
+    },
+    "add": {
+      "url": "URL hinzufügen",
+      "file": "Datei hochladen"
+    },
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteConfirm": "Wirklich löschen?",
+    "empty": "Noch keine Einträge. Füge eine URL hinzu oder lade eine Datei hoch."
+  },
+  "reader": {
+    "start": "Start",
+    "pause": "Pause",
+    "stop": "Stop",
+    "resume": "Weiterlesen",
+    "restart": "Von vorne",
+    "wpm": "WPM",
+    "progress": "Fortschritt",
+    "repeatSentence": "Satz wiederholen",
+    "prevSentence": "Satz zurück",
+    "nextSentence": "Satz vor",
+    "settings": "Einstellungen",
+    "fontSize": "Schriftgröße",
+    "dyslexicFont": "Legasthenie-Schriftart"
+  },
+  "errors": {
+    "NO_TEXT_LAYER": "Dieses PDF enthält keinen extrahierbaren Text (vermutlich gescannt). OCR wird nicht unterstützt.",
+    "NO_ARTICLE_TEXT": "Von dieser URL konnte kein Artikeltext extrahiert werden.",
+    "FETCH_FAILED": "Die URL konnte nicht geladen werden.",
+    "UNSUPPORTED_TYPE": "Nur PDF, TXT und MD werden unterstützt.",
+    "FILE_TOO_LARGE": "Datei zu groß (PDF max. 50 MB, TXT/MD max. 10 MB).",
+    "EXTRACTION_FAILED": "Inhalt konnte nicht extrahiert werden."
+  }
+}

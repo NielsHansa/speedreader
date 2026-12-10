@@ -1,0 +1,22 @@
+{
+  "name": "speed-reader-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "jsdom": "^26.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^4.10.38",
+    "sql.js": "^1.11.0",
+    "uuid": "^10.0.0"
+  }
+}

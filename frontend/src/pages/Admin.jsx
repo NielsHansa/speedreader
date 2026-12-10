@@ -1,0 +1,146 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { api, clearToken } from '../api.js';
+
+export default function Admin() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [me, setMe] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [invites, setInvites] = useState([]);
+  const [newUsername, setNewUsername] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [inviteName, setInviteName] = useState('');
+  const [inviteUrl, setInviteUrl] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.me().then(setMe).catch(() => navigate('/login'));
+  }, [navigate]);
+
+  async function load() {
+    try {
+      setUsers(await fetchJson('/api/admin/users'));
+      setInvites(await fetchJson('/api/admin/invites'));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  useEffect(() => { if (me?.role === 'admin') load(); }, [me]);
+
+  async function fetchJson(url, opts = {}) {
+    const res = await fetch(url, {
+      ...opts,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('sr_token')}` },
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+    return res.json();
+  }
+
+  async function createUser(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      await fetchJson('/api/admin/users', {
+        method: 'POST', body: JSON.stringify({ username: newUsername, password: newPassword }),
+      });
+      setNewUsername(''); setNewPassword('');
+      await load();
+    } catch (err) { setError(err.message); }
+  }
+
+  async function createInvite(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      const inv = await fetchJson('/api/auth/invites', {
+        method: 'POST', body: JSON.stringify({ username: inviteName }),
+      });
+      setInviteUrl(`${window.location.origin}/login?invite=${inv.token}`);
+      setInviteName('');
+      await load();
+    } catch (err) { setError(err.message); }
+  }
+
+  async function resetPassword(userId) {
+    const pw = prompt('Neues Passwort:');
+    if (!pw) return;
+    try {
+      await fetchJson(`/api/admin/users/${userId}/password`, {
+        method: 'PATCH', body: JSON.stringify({ password: pw }),
+      });
+    } catch (err) { setError(err.message); }
+  }
+
+  async function deleteUser(userId) {
+    if (!confirm('User inkl. Bibliothek löschen?')) return;
+    try {
+      await fetchJson(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      await load();
+    } catch (err) { setError(err.message); }
+  }
+
+  function logout() {
+    clearToken();
+    navigate('/login');
+  }
+
+  if (!me) return null;
+  if (me.role !== 'admin') {
+    return <div className="admin-page"><p>Kein Admin-Zugriff.</p><button onClick={logout}>{t('app.logout')}</button></div>;
+  }
+
+  return (
+    <div className="admin-page">
+      <header className="library-header">
+        <h1>Admin</h1>
+        <button onClick={logout}>{t('app.logout')}</button>
+      </header>
+      {error && <p className="error">{error}</p>}
+
+      <section>
+        <h2>User anlegen</h2>
+        <form onSubmit={createUser} className="admin-form">
+          <input placeholder={t('app.username')} value={newUsername} onChange={e => setNewUsername(e.target.value)} required />
+          <input type="password" placeholder={t('app.password')} value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
+          <button>Anlegen</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Invite-URL erzeugen</h2>
+        <form onSubmit={createInvite} className="admin-form">
+          <input placeholder={t('app.username')} value={inviteName} onChange={e => setInviteName(e.target.value)} required />
+          <button>Invite erzeugen</button>
+        </form>
+        {inviteUrl && <p className="invite-url">{inviteUrl}</p>}
+        {invites.length > 0 && (
+          <ul className="invite-list">
+            {invites.map(inv => (
+              <li key={inv.id}>
+                {inv.username} — {inv.used ? 'eingelöst' : 'offen'}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2>User ({users.length})</h2>
+        <ul className="user-list">
+          {users.map(u => (
+            <li key={u.id}>
+              <span>{u.username} ({u.role})</span>
+              <span>
+                <button onClick={() => resetPassword(u.id)}>Passwort</button>
+                <button onClick={() => deleteUser(u.id)}>🗑</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
