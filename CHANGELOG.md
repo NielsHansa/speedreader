@@ -11,6 +11,7 @@
 - Suchfeld über die volle Seitenbreite
 - URL-Imports ohne erkennbaren Titel: gekürzte URL als Name („Host · Slug-Titel…“), im Backend gespeichert
 - Fix aus dem Nachmittag: Admin-Link + Logout im Header, SW/Cloudflare-Cache-Fix für PWA-Updates
+- Hotfix: `Clear-Site-Data`-Header löschte bei jedem Service-Worker-Fetch den Login-Token (ständiger Re-Login) — entfernt; Theme-Testwert in DB zurückgesetzt
 
 ## v0.1.0 — 2026-12-10
 
