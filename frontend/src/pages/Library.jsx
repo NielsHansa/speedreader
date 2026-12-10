@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
+import { itemDisplayTitle } from '../shortUrl.js';
 
 export default function Library() {
   const { t } = useTranslation();
@@ -41,26 +42,7 @@ export default function Library() {
     }
   }
 
-  // URL → kurzbares Anzeige-Titel (gleiche Logik wie Backend shortUrlTitle)
-function shortUrlTitle(u) {
-  try {
-    const parsed = new URL(u);
-    const host = parsed.hostname.replace(/^www\./, '');
-    const GENERIC = new Set(['wiki','wikipedia','news','article','artikel','p','item','post','entry','view','page','story','id','index.php','show','thread']);
-    const segs = parsed.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-    let seg = segs.find(s => !GENERIC.has(s.toLowerCase()) && !/\.(php|html?|aspx)$/.test(s)) || '';
-    if (seg) seg = seg.replace(/[-_]+/g, ' ').replace(/\.\w+$/, '');
-    const shown = seg.length > 28 ? seg.slice(0, 28) + '…' : seg;
-    return shown ? `${host} · ${shown}` : host;
-  } catch { return u; }
-}
-
-  function displayTitle(item) {
-    if (item.type === 'url' && (!item.title || item.title === item.source_url)) {
-      return shortUrlTitle(item.source_url);
-    }
-    return item.title;
-  }
+  const displayTitle = itemDisplayTitle;
 
   async function upload(e) {
     const file = e.target.files?.[0];

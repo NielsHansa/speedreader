@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { buildFrames, orpIndex } from '../rsvp.js';
+import { useBreadcrumb } from '../components/BreadcrumbContext.jsx';
+import { itemDisplayTitle } from '../shortUrl.js';
 
 const SIZES = [18, 24, 32, 42]; // 4 Stufen Schriftgröße
 const SWIPE_THRESHOLD = 60; // px
 
 export default function Reader() {
   const { t } = useTranslation();
+  const { setExtra } = useBreadcrumb();
   const { id } = useParams();
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
@@ -29,6 +32,12 @@ export default function Reader() {
     if (!item) return { frames: [], sentenceStarts: [] };
     return buildFrames(item.content, wpm);
   }, [item, wpm]);
+
+  // Breadcrumb zeigt den Eintragsnamen (gekürzt via CSS), auch für alte URL-Items
+  useEffect(() => {
+    if (item) setExtra(itemDisplayTitle(item));
+    return () => setExtra(null);
+  }, [item, setExtra]);
 
   // Startposition: gespeicherte Wort-Position → Satzanfang (Kontext)
   useEffect(() => {
@@ -200,11 +209,6 @@ export default function Reader() {
 
   return (
     <div className={`reader-page ${dyslexic ? 'dyslexic' : ''}`}>
-      <header className="reader-header">
-        <Link to="/library">← {t('library.title')}</Link>
-        <h2 className="reader-title">{item.title}</h2>
-      </header>
-
       <div
         className="rsvp-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         style={{ '--rsvp-fs': `${SIZES[fontSize]}px` }}

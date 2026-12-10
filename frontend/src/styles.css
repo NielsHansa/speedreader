@@ -39,6 +39,8 @@ body {
 .breadcrumbs a:hover { text-decoration: underline; }
 .crumb-sep { margin: 0 6px; color: var(--border); }
 .crumb-current { color: var(--muted); }
+/* Langer Item-Titel im Breadcrumb: mit … kürzen */
+.breadcrumbs .crumb-current { display: inline-block; max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 input, select, button {
   font-size: 16px; /* iOS-Zoom vermeiden */
   border: 1px solid var(--border); border-radius: 8px;
