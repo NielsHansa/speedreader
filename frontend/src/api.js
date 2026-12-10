@@ -16,7 +16,10 @@ async function request(path, options = {}) {
   const res = await fetch(path, { ...options, headers });
   if (res.status === 401) {
     clearToken();
-    window.location.href = '/login';
+    // Sanfter Redirect statt hartem location-Wechsel (killt sonst PWA-Ansicht in Safari weiß)
+    if (!window.location.pathname.startsWith('/login')) {
+      window.location.assign('/login');
+    }
     throw new Error('Unauthorized');
   }
   if (!res.ok) {
