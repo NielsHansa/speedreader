@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import Header from './components/Header.jsx';
 import '@fontsource/opendyslexic/400.css';
 import '@fontsource/opendyslexic/700.css';
 import './styles.css';
@@ -6,6 +7,7 @@ import './styles.css';
 export default function App() {
   return (
     <div className="app-shell">
+      <Header />
       <Outlet />
     </div>
   );
