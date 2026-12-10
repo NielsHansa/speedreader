@@ -32,6 +32,8 @@ export const api = {
   login: (username, password) =>
     request('/api/auth/login', { method: 'POST', body: { username, password } }),
   me: () => request('/api/auth/me'),
+  updateSettings: (patch) =>
+    request('/api/settings', { method: 'PATCH', body: patch }),
   listItems: (params = '') => request(`/api/items${params}`),
   getItem: (id) => request(`/api/items/${id}`),
   addUrl: (url, title, tags) =>

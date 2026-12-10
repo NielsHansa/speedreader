@@ -41,6 +41,27 @@ export default function Library() {
     }
   }
 
+  // URL → kurzbares Anzeige-Titel (gleiche Logik wie Backend shortUrlTitle)
+function shortUrlTitle(u) {
+  try {
+    const parsed = new URL(u);
+    const host = parsed.hostname.replace(/^www\./, '');
+    const GENERIC = new Set(['wiki','wikipedia','news','article','artikel','p','item','post','entry','view','page','story','id','index.php','show','thread']);
+    const segs = parsed.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    let seg = segs.find(s => !GENERIC.has(s.toLowerCase()) && !/\.(php|html?|aspx)$/.test(s)) || '';
+    if (seg) seg = seg.replace(/[-_]+/g, ' ').replace(/\.\w+$/, '');
+    const shown = seg.length > 28 ? seg.slice(0, 28) + '…' : seg;
+    return shown ? `${host} · ${shown}` : host;
+  } catch { return u; }
+}
+
+  function displayTitle(item) {
+    if (item.type === 'url' && (!item.title || item.title === item.source_url)) {
+      return urlDisplayTitle(item.source_url);
+    }
+    return item.title;
+  }
+
   async function upload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -107,7 +128,7 @@ export default function Library() {
       {error && <p className="error">{error}</p>}
 
       <input
-        type="search" placeholder={t('library.search')} value={search}
+        type="search" className="search-input" placeholder={t('library.search')} value={search}
         onChange={e => setSearch(e.target.value)}
       />
       {allTags.length > 0 && (
@@ -139,7 +160,7 @@ export default function Library() {
               ) : (
                 <>
                   <Link to={`/read/${item.id}`} className="item-link">
-                    <span className="item-title">{item.title}</span>
+                    <span className="item-title">{displayTitle(item)}</span>
                     <span className="item-meta">
                       {item.percent || 0} % · {item.word_count} Wörter · {item.type === 'url' ? '🔗' : '📄'}
                       {item.tags?.length ? ` · ${item.tags.join(', ')}` : ''}

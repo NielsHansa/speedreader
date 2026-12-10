@@ -15,7 +15,6 @@ export default function Reader() {
   const [wpm, setWpm] = useState(300);
   const [fontSize, setFontSize] = useState(2);
   const [dyslexic, setDyslexic] = useState(false);
-  const [theme, setTheme] = useState('light');
   const [playing, setPlaying] = useState(false);
   const [frame, setFrame] = useState(null);
   const [index, setIndex] = useState(0);
@@ -38,7 +37,6 @@ export default function Reader() {
         setItem(data);
         setFontSize(data.font_size ?? 2);
         setDyslexic(!!data.use_dyslexic_font);
-        setTheme(data.theme || 'light');
         const start = data.last_word_index || 0;
         indexRef.current = start;
         setIndex(start);
@@ -184,16 +182,13 @@ export default function Reader() {
     else togglePlay();
   }
 
-  // Theme auf <body>
-  useEffect(() => {
-    document.body.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
+  // Theme-Handling läuft jetzt zentral im Header
 
   function renderWord(f) {
     const w = f.word;
     const o = orpIndex(w);
     return (
-      <span className="rsvp-word" style={{ fontSize: SIZES[fontSize] }}>
+      <span className="rsvp-word">
         <span className="pre">{w.slice(0, o)}</span>
         <span className="orp">{w[o]}</span>
         <span className="post">{w.slice(o + 1)}</span>
@@ -208,13 +203,12 @@ export default function Reader() {
       <header className="reader-header">
         <Link to="/library">← {t('library.title')}</Link>
         <h2 className="reader-title">{item.title}</h2>
-        <button
-          className="theme-btn" title="Theme wechseln"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        >{theme === 'dark' ? '☀️' : '🌙'}</button>
       </header>
 
-      <div className="rsvp-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div
+        className="rsvp-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
+        style={{ '--rsvp-fs': `${SIZES[fontSize]}px` }}
+      >
         {frame ? renderWord(frame) : (
           <div className="rsvp-idle">
             <p>{t('reader.progress')}: {percent} %</p>

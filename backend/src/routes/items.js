@@ -44,6 +44,20 @@ router.get('/:id', (req, res) => {
   res.json(serializeItem(item));
 });
 
+// URL hinzufügen — ohne Titel: gekürzte URL als Name (Host + Pfadanfang …)
+function shortUrlTitle(u) {
+  try {
+    const parsed = new URL(u);
+    const host = parsed.hostname.replace(/^www\./, '');
+    const GENERIC = new Set(['wiki','wikipedia','news','article','artikel','p','item','post','entry','view','page','story','id','index.php','show','thread']);
+    const segs = parsed.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    let seg = segs.find(s => !GENERIC.has(s.toLowerCase()) && !/\.(php|html?|aspx)$/.test(s)) || '';
+    if (seg) seg = seg.replace(/[-_]+/g, ' ').replace(/\.\w+$/, '');
+    const shown = seg.length > 28 ? seg.slice(0, 28) + '…' : seg;
+    return shown ? `${host} · ${shown}` : host;
+  } catch { return u; }
+}
+
 // URL hinzufügen
 router.post('/url', async (req, res) => {
   const { url, title, tags } = req.body || {};
@@ -54,7 +68,7 @@ router.post('/url', async (req, res) => {
     const id = uuidv4();
     run(
       'INSERT INTO items (id, user_id, type, title, tags, source_url, content, word_count) VALUES (?,?,?,?,?,?,?,?)',
-      [id, req.user.id, 'url', title || url, JSON.stringify(tags || []), url, text, analysis.wordCount]
+      [id, req.user.id, 'url', title || shortUrlTitle(url), JSON.stringify(tags || []), url, text, analysis.wordCount]
     );
     res.json(serializeItem(get('SELECT * FROM items WHERE id = ?', [id])));
   } catch (err) {

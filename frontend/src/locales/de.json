@@ -6,6 +6,11 @@
     "username": "Benutzername",
     "password": "Passwort"
   },
+  "nav": {
+    "home": "Start",
+    "admin": "Admin",
+    "read": "Lesen"
+  },
   "library": {
     "title": "Bibliothek",
     "search": "Suche nach Titel…",
