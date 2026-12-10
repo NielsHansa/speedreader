@@ -62,6 +62,26 @@ export default function Library() {
     await load();
   }
 
+  // Bearbeiten: Titel + Tags inline
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editTags, setEditTags] = useState('');
+
+  function beginEdit(item) {
+    setEditingId(item.id);
+    setEditTitle(item.title);
+    setEditTags((item.tags || []).join(', '));
+  }
+
+  async function saveEdit(id) {
+    await api.updateItem(id, {
+      title: editTitle,
+      tags: editTags.split(',').map(x => x.trim()).filter(Boolean),
+    });
+    setEditingId(null);
+    await load();
+  }
+
   return (
     <div className="library-page">
       <header className="library-header">
@@ -109,16 +129,31 @@ export default function Library() {
           .filter(i => !tagFilter || i.tags.includes(tagFilter))
           .map(item => (
             <li key={item.id}>
-              <Link to={`/read/${item.id}`} className="item-link">
-                <span className="item-title">{item.title}</span>
-                <span className="item-meta">
-                  {item.percent || 0} % · {item.word_count} Wörter · {item.type === 'url' ? '🔗' : '📄'}
-                </span>
-              </Link>
-              <div className="item-progress">
-                <div className="item-progress-bar" style={{ width: `${item.percent || 0}%` }} />
-              </div>
-              <button className="delete-btn" onClick={() => remove(item.id)}>🗑</button>
+              {editingId === item.id ? (
+                <div className="edit-row">
+                  <input value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+                  <input value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="Tags, kommagetrennt" />
+                  <button onClick={() => saveEdit(item.id)}>✓</button>
+                  <button onClick={() => setEditingId(null)}>✕</button>
+                </div>
+              ) : (
+                <>
+                  <Link to={`/read/${item.id}`} className="item-link">
+                    <span className="item-title">{item.title}</span>
+                    <span className="item-meta">
+                      {item.percent || 0} % · {item.word_count} Wörter · {item.type === 'url' ? '🔗' : '📄'}
+                      {item.tags?.length ? ` · ${item.tags.join(', ')}` : ''}
+                    </span>
+                  </Link>
+                  <div className="item-progress">
+                    <div className="item-progress-bar" style={{ width: `${item.percent || 0}%` }} />
+                  </div>
+                  <span className="item-actions">
+                    <button className="edit-btn" onClick={() => beginEdit(item)}>✎</button>
+                    <button className="delete-btn" onClick={() => remove(item.id)}>🗑</button>
+                  </span>
+                </>
+              )}
             </li>
           ))}
         {items.length === 0 && <li className="empty">{t('library.empty')}</li>}

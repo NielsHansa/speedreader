@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { buildFrames, orpIndex } from '../rsvp.js';
 
 const SIZES = [18, 24, 32, 42]; // 4 Stufen Schriftgröße
+const SWIPE_THRESHOLD = 60; // px
 
 export default function Reader() {
   const { t } = useTranslation();
@@ -14,6 +15,7 @@ export default function Reader() {
   const [wpm, setWpm] = useState(300);
   const [fontSize, setFontSize] = useState(2);
   const [dyslexic, setDyslexic] = useState(false);
+  const [theme, setTheme] = useState('light');
   const [playing, setPlaying] = useState(false);
   const [frame, setFrame] = useState(null);
   const [index, setIndex] = useState(0);
@@ -22,18 +24,21 @@ export default function Reader() {
   const timerRef = useRef(null);
   const indexRef = useRef(0);
   const playingRef = useRef(false);
+  const stateRef = useRef({}); // für Touch-Handler ohne Stale-Closures
 
-  // Frames: Satzzeichen-Pausen via max(base, base+pause) — neu bei WPM-Änderung
   const { frames, sentenceStarts } = useMemo(() => {
     if (!item) return { frames: [], sentenceStarts: [] };
     return buildFrames(item.content, wpm);
   }, [item, wpm]);
 
-  // Startposition: gespeicherte Wort-Position → Satzanfang
+  // Startposition: gespeicherte Wort-Position → Satzanfang (Kontext)
   useEffect(() => {
     api.getItem(id)
       .then(data => {
         setItem(data);
+        setFontSize(data.font_size ?? 2);
+        setDyslexic(!!data.use_dyslexic_font);
+        setTheme(data.theme || 'light');
         const start = data.last_word_index || 0;
         indexRef.current = start;
         setIndex(start);
@@ -42,6 +47,9 @@ export default function Reader() {
       })
       .catch(() => navigate('/library'));
   }, [id, navigate]);
+
+  useEffect(() => { stateRef.current.frames = frames; }, [frames]);
+  useEffect(() => { stateRef.current.sentenceStarts = sentenceStarts; }, [sentenceStarts]);
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -59,27 +67,32 @@ export default function Reader() {
   const schedule = useCallback(() => {
     if (!playingRef.current) return;
     const i = indexRef.current;
-    if (i >= frames.length) { stop(true); return; }
+    if (i >= frames.length) { finish(); return; }
     show(i);
     timerRef.current = setTimeout(() => {
       indexRef.current = i + 1;
-      if (indexRef.current >= frames.length) {
-        stop(true);
-      } else {
-        schedule();
-      }
+      if (indexRef.current >= frames.length) finish();
+      else schedule();
     }, frames[i].durationMs);
   }, [frames, show]);
 
-  function stop(finished = false) {
+  function finish() {
     playingRef.current = false;
     setPlaying(false);
     clearTimer();
-    // Fortschritt speichern: exakte Wort-Position
+    setPercent(100);
+    setFrame(null);
+    api.saveProgress(id, frames.length, 100).catch(console.error);
+  }
+
+  function stop() {
+    playingRef.current = false;
+    setPlaying(false);
+    clearTimer();
     const i = Math.min(indexRef.current, frames.length - 1);
-    const pct = finished ? 100 : Math.round((i / Math.max(1, frames.length)) * 100);
-    api.saveProgress(id, finished ? frames.length : i, pct).catch(console.error);
-    if (finished) setFrame(null);
+    const pct = Math.round((i / Math.max(1, frames.length)) * 100);
+    api.saveProgress(id, i, pct).catch(console.error);
+    setFrame(null);
   }
 
   function start(from = indexRef.current) {
@@ -91,27 +104,35 @@ export default function Reader() {
     schedule();
   }
 
-  function pause() {
-    playingRef.current = false;
-    setPlaying(false);
-    clearTimer();
+  function togglePlay() {
+    if (playingRef.current) {
+      playingRef.current = false;
+      setPlaying(false);
+      clearTimer();
+      // Fortschritt beim Pausieren sofort sichern
+      const i = indexRef.current;
+      const pct = Math.round((i / Math.max(1, frames.length)) * 100);
+      api.saveProgress(id, i, pct).catch(console.error);
+    } else {
+      start();
+    }
   }
 
-  function togglePlay() {
-    if (playingRef.current) pause();
-    else start(indexRef.current);
+  function sentenceStartOf(si) {
+    const starts = stateRef.current.sentenceStarts || sentenceStarts;
+    return starts?.[si] ?? 0;
   }
 
   function repeatSentence() {
     const f = frames[indexRef.current];
     if (!f) return;
-    start(sentenceStarts[f.sentenceIndex] ?? 0);
+    start(sentenceStartOf(f.sentenceIndex));
   }
 
   function prevSentence() {
     const f = frames[indexRef.current];
     const si = f?.sentenceIndex ?? 0;
-    const target = si > 0 ? sentenceStarts[si - 1] : 0;
+    const target = si > 0 ? sentenceStartOf(si - 1) : 0;
     if (playingRef.current) { clearTimer(); start(target); }
     else show(target);
   }
@@ -125,38 +146,50 @@ export default function Reader() {
     else show(target);
   }
 
-  // WPM pro Eintrag speichern (überschreibt globales Default)
+  // WPM pro Eintrag persistieren (debounced)
   useEffect(() => {
-    if (item && wpm !== (item.per_item_wpm || 300)) {
-      const tid = setTimeout(() =>
-        api.updateItem(id, { per_item_wpm: wpm }).catch(console.error), 800);
-      return () => clearTimeout(tid);
-    }
+    if (!item || wpm === (item.per_item_wpm || 300)) return;
+    const tid = setTimeout(() =>
+      api.updateItem(id, { per_item_wpm: wpm }).catch(console.error), 800);
+    return () => clearTimeout(tid);
   }, [wpm, item, id]);
 
-  // Cleanup beim Verlassen
-  useEffect(() => () => {
-    playingRef.current = false;
-    clearTimer();
-  }, []);
+  // Cleanup
+  useEffect(() => () => { playingRef.current = false; clearTimer(); }, []);
 
-  // Tastatur: Space = Pause, ← → = Satz, R = wiederholen
+  // Tastatur: Space = Play/Pause, ←/→ = Satz, R = wiederholen, Esc = zurück
   useEffect(() => {
     function onKey(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
       else if (e.code === 'ArrowLeft') prevSentence();
       else if (e.code === 'ArrowRight') nextSentence();
       else if (e.code === 'KeyR') repeatSentence();
+      else if (e.code === 'Escape') navigate('/library');
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!item) return <div className="reader-page">…</div>;
+  // Touch: horizontaler Swipe = Satz vor/zurück, Tap = Play/Pause
+  const touchX0 = useRef(null);
+  function onTouchStart(e) { touchX0.current = e.touches[0].clientX; }
+  function onTouchEnd(e) {
+    const x0 = touchX0.current;
+    touchX0.current = null;
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (dx <= -SWIPE_THRESHOLD) nextSentence();
+    else if (dx >= SWIPE_THRESHOLD) prevSentence();
+    else togglePlay();
+  }
 
-  // Wort mit ORP-Färbung rendern
+  // Theme auf <body>
+  useEffect(() => {
+    document.body.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
   function renderWord(f) {
-    if (!f) return null;
     const w = f.word;
     const o = orpIndex(w);
     return (
@@ -168,19 +201,20 @@ export default function Reader() {
     );
   }
 
+  if (!item) return <div className="reader-page">…</div>;
+
   return (
     <div className={`reader-page ${dyslexic ? 'dyslexic' : ''}`}>
       <header className="reader-header">
         <Link to="/library">← {t('library.title')}</Link>
         <h2 className="reader-title">{item.title}</h2>
+        <button
+          className="theme-btn" title="Theme wechseln"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >{theme === 'dark' ? '☀️' : '🌙'}</button>
       </header>
 
-      {/* Fokus-Screen */}
-      <div
-        className="rsvp-screen"
-        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
-        onClick={onScreenClick}
-      >
+      <div className="rsvp-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {frame ? renderWord(frame) : (
           <div className="rsvp-idle">
             <p>{t('reader.progress')}: {percent} %</p>
@@ -189,14 +223,13 @@ export default function Reader() {
         )}
       </div>
 
-      {/* Steuerleiste */}
       <div className="reader-controls">
         <button onClick={prevSentence} title={t('reader.prevSentence')}>⏪</button>
         <button onClick={repeatSentence} title={t('reader.repeatSentence')}>↻</button>
         <button onClick={togglePlay} className="play-btn">
           {playing ? `⏸ ${t('reader.pause')}` : `▶ ${t('reader.start')}`}
         </button>
-        <button onClick={() => stop(false)} title={t('reader.stop')}>⏹</button>
+        <button onClick={stop} title={t('reader.stop')}>⏹</button>
         <button onClick={nextSentence} title={t('reader.nextSentence')}>⏩</button>
       </div>
 
@@ -232,32 +265,3 @@ export default function Reader() {
     </div>
   );
 }
-
-// Touch-Gesten: links = zurück, rechts = vor, Mitte = Play/Pause
-function onTouchStart(e) { e.currentTarget._x0 = e.touches[0].clientX; }
-
-function onTouchEnd(e) {
-  const x0 = e.currentTarget._x0;
-  const x1 = e.changedTouches[0].clientX;
-  if (x0 == null) return;
-  const dx = x1 - x0;
-  if (Math.abs(dx) > 60) {
-    if (dx < 0) {
-      // Swipe links → Satz vor (wie "weiter")
-      nextSentenceRef.current?.();
-    } else {
-      prevSentenceRef.current?.();
-    }
-  }
-}
-
-// Refs für Touch-Handler (React-Hook-Reihenfolge)
-import { createRef } from 'react';
-export const nextSentenceRef = { current: null };
-export const prevSentenceRef = { current: null };
-
-function onScreenClick(e) {
-  // Tap Mitte: Toggle Play — aber nur wenn kein Swipe war
-  togglePlayRef.current?.();
-}
-export const togglePlayRef = { current: null };
