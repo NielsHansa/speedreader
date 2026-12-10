@@ -57,7 +57,7 @@ function shortUrlTitle(u) {
 
   function displayTitle(item) {
     if (item.type === 'url' && (!item.title || item.title === item.source_url)) {
-      return urlDisplayTitle(item.source_url);
+      return shortUrlTitle(item.source_url);
     }
     return item.title;
   }
