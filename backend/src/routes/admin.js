@@ -16,7 +16,9 @@ router.get('/users', (_req, res) => {
 
 // User direkt anlegen (ohne Invite)
 router.post('/users', (req, res) => {
-  const { username, password, display_name, role = 'user' } = req.body || {};
+  const { username, password, display_name } = req.body || {};
+  // Rolle ist NICHT wählbar: nur der Seed-Admin „niels" ist Admin; alle neu angelegten
+  // und eingeladenen User sind immer 'user' (Anforderung 2026-12-10).
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password required' });
   }
@@ -25,7 +27,7 @@ router.post('/users', (req, res) => {
   }
   const id = uuidv4();
   run('INSERT INTO users (id, username, password_hash, role, display_name) VALUES (?,?,?,?,?)',
-    [id, username, hashPassword(password), role, display_name || username]);
+    [id, username, hashPassword(password), 'user', display_name || username]);
   res.json(get('SELECT id, username, role, display_name FROM users WHERE id = ?', [id]));
 });
 

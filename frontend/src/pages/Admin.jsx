@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, clearToken } from '../api.js';
 
@@ -88,8 +88,9 @@ export default function Admin() {
   }
 
   if (!me) return null;
+  // Nicht-Admins: direkt zurück zur Bibliothek (Admin-Bereich ist nicht aufrufbar)
   if (me.role !== 'admin') {
-    return <div className="admin-page"><p>Kein Admin-Zugriff.</p><button onClick={logout}>{t('app.logout')}</button></div>;
+    return <Navigate to="/library" replace />;
   }
 
   return (
