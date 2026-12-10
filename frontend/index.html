@@ -6,7 +6,13 @@
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Speed Reader</title>
-  </head>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/sw.js?v=3');
+      });
+    }
+  </script></head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

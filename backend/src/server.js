@@ -33,7 +33,11 @@ app.get('/api/health', (_req, res) =>
 const frontendDist = path.resolve(__dirname, '../../frontend/dist');
 app.use(express.static(frontendDist, {
   setHeaders: (res, filePath) => {
-    if (/\.(js|css|png|svg|ico|woff2?)$/.test(filePath)) {
+    // sw.js + registerSW.js: NIEMALS cachen (auch nicht via Cloudflare) — sonst klebt der alte Service Worker
+    if (/(^|[\\/])(sw\.js|registerSW\.js|service-worker\.js)$/.test(filePath)) {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Clear-Site-Data', '"storage"');
+    } else if (/\.(js|css|png|svg|ico|woff2?)$/.test(filePath)) {
       res.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
