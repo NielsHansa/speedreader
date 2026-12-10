@@ -36,7 +36,7 @@ app.use(express.static(frontendDist, {
     // sw.js + registerSW.js: NIEMALS cachen (auch nicht via Cloudflare) — sonst klebt der alte Service Worker
     if (/(^|[\\/])(sw\.js|registerSW\.js|service-worker\.js)$/.test(filePath)) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.set('Clear-Site-Data', '"storage"');
+      // KEIN Clear-Site-Data! Das löscht localStorage (Login-Token) bei jedem SW-Fetch.
     } else if (/\.(js|css|png|svg|ico|woff2?)$/.test(filePath)) {
       res.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else {
