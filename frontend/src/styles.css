@@ -17,6 +17,11 @@ body {
   background: var(--bg); color: var(--fg);
   -webkit-font-smoothing: antialiased;
 }
+/* Legasthenie-Font: NUR auf das Wort im Lesefeld (nicht die ganze UI) */
+.rsvp-word.dyslexic-word {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+  letter-spacing: 0.03em;
+}
 .dyslexic * {
   font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
   letter-spacing: 0.03em;

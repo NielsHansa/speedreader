@@ -197,7 +197,7 @@ export default function Reader() {
     const w = f.word;
     const o = orpIndex(w);
     return (
-      <span className="rsvp-word">
+      <span className={`rsvp-word ${dyslexic ? 'dyslexic-word' : ''}`}>
         <span className="pre">{w.slice(0, o)}</span>
         <span className="orp">{w[o]}</span>
         <span className="post">{w.slice(o + 1)}</span>
@@ -208,7 +208,7 @@ export default function Reader() {
   if (!item) return <div className="reader-page">…</div>;
 
   return (
-    <div className={`reader-page ${dyslexic ? 'dyslexic' : ''}`}>
+    <div className="reader-page">
       <div
         className="rsvp-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         style={{ '--rsvp-fs': `${SIZES[fontSize]}px` }}
