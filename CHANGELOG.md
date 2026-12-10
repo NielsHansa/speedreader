@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.0 — 2026-12-10 (Abend)
+
+**UI-Runde nach erstem Feedback**
+
+- Farbloser Header-Balken auf allen Seiten (App-Accent), „Speed Reader“ als Link zur Startseite
+- Einheitliche, kleine graue Breadcrumbs unter dem Balken
+- Dark-Mode-Toggle in den Header-Balken (persistiert als User-Setting)
+- RSVP-Lesefeld: Höhe folgt der Schriftgröße, Wort exakt zentriert
+- Suchfeld über die volle Seitenbreite
+- URL-Imports ohne erkennbaren Titel: gekürzte URL als Name („Host · Slug-Titel…“), im Backend gespeichert
+- Fix aus dem Nachmittag: Admin-Link + Logout im Header, SW/Cloudflare-Cache-Fix für PWA-Updates
+
 ## v0.1.0 — 2026-12-10
 
 **Projekt-Scaffold + Backend komplett funktional**
