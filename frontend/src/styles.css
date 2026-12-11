@@ -121,6 +121,12 @@ button.primary, .login-card button[type="submit"] { background: var(--fg); color
 .admin-form { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-form input { flex: 1; min-width: 140px; }
 .user-list, .invite-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+/* Invite-URL nach dem Erzeugen: Text + Copy-Button in einer Reihe */
+.invite-url-row { display: flex; gap: 8px; align-items: center; }
+.invite-url-row .invite-url { flex: 1; min-width: 0; margin: 0; font-size: 13px; word-break: break-all; color: var(--muted); }
+.invite-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.invite-actions { display: flex; gap: 6px; }
+.invite-actions button, .user-list button { font-size: 13px; padding: 6px 10px; }
 .user-list li { display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 8px; padding: 10px 12px; }
 .user-list li button { margin-left: 6px; font-size: 13px; padding: 6px 10px; }
 .invite-url { font-size: 13px; word-break: break-all; background: var(--card); padding: 10px; border-radius: 8px; }

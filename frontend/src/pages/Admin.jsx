@@ -13,6 +13,7 @@ export default function Admin() {
   const [newPassword, setNewPassword] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteUrl, setInviteUrl] = useState('');
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -62,6 +63,30 @@ export default function Admin() {
       setInviteName('');
       await load();
     } catch (err) { setError(err.message); }
+  }
+
+  // Invite-Link aus Token bauen (für Liste)
+  function inviteLink(token) {
+    return `${window.location.origin}/login?invite=${token}`;
+  }
+
+  // In die Zwischenablage kopieren (Safari-safe mit Fallback)
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback für ältere Safari-Versionen
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   }
 
   async function revokeInvite(inviteId) {
@@ -125,15 +150,25 @@ export default function Admin() {
           <input placeholder={t('app.username')} value={inviteName} onChange={e => setInviteName(e.target.value)} required />
           <button>Invite erzeugen</button>
         </form>
-        {inviteUrl && <p className="invite-url">{inviteUrl}</p>}
+        {inviteUrl && (
+          <div className="invite-url-row">
+            <p className="invite-url">{inviteUrl}</p>
+            <button onClick={() => copyText(inviteUrl)}>{copied ? '✓ Kopiert' : '📋 Kopieren'}</button>
+          </div>
+        )}
         {invites.length > 0 && (
           <ul className="invite-list">
             {invites.map(inv => (
               <li key={inv.id}>
                 <span>{inv.username} — {inv.used ? 'eingelöst' : 'offen'}</span>
-                {!inv.used && (
-                  <button onClick={() => revokeInvite(inv.id)} title="Link unbrauchbar machen">Widerrufen</button>
-                )}
+                <span className="invite-actions">
+                  {!inv.used && (
+                    <>
+                      <button onClick={() => copyText(inviteLink(inv.token))} title="Invite-Link kopieren">📋</button>
+                      <button onClick={() => revokeInvite(inv.id)} title="Link unbrauchbar machen">Widerrufen</button>
+                    </>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
