@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.1 — 2026-12-11
+
+**Bugfix-Runde nach Abnahme-Feedback**
+
+- Fix: `Clear-Site-Data`-Header löschte den Login-Token bei jedem Seitenaufruf (ständiger Re-Login) — entfernt
+- Fix: ReferenceError in der Bibliothek bei URL-Items mit vollem URL-Titel als Name
+- Fix: Legasthenie-Schriftart wirkt ausschließlich auf das Wort im Lesefeld (nicht die ganze UI)
+- Härtung: Admin-Rolle nicht mehr per API setzbar; `/admin` leitet Nicht-Admins zur Bibliothek; Invite-User immer `role=user`
+- Robustheit: ErrorBoundary mit lesbarer Fehlermeldung statt weißem Screen; sanfter 401-Redirect
+
 ## v0.3.0 — 2026-12-10 (Abend)
 
 **UI-Runde nach erstem Feedback**
