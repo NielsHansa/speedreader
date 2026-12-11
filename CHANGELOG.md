@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.0 — 2026-12-11
+
+**Invite-System komplett & Admin-Komfort**
+
+- Registrierungs-Seite: Eingeladene öffnen den Invite-Link, sehen ihren vorgegebenen Namen und setzen ihr eigenes Passwort (min. 8 Zeichen, 2× zur Sicherheit) — danach direkt eingeloggt in der Bibliothek
+- Login erkennt `?invite=…`-Links und leitet automatisch zur Registrierung weiter
+- Invite-Widerruf: Offene Invites lassen sich im Admin-Panel widerrufen (Link wird unbrauchbar); neue Endpunkte `DELETE /api/admin/invites/:id` und `GET /api/auth/invite-info` (Gültigkeitsprüfung ohne Token-Verbrauch)
+- Copy-&-Paste: Invite-Link direkt nach dem Erstellen und für offene Invites in der Liste kopierbar (mit „✓ Kopiert“-Bestätigung, Clipboard-Fallback für Safari)
+- Sicher entfernt: `RESEARCH.md` aus dem Repository (interne Recherche-Notizen, lokal weiterhin vorhanden)
+
 ## v0.3.1 — 2026-12-11
 
 **Bugfix-Runde nach Abnahme-Feedback**
