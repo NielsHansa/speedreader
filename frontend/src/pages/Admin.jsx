@@ -64,6 +64,15 @@ export default function Admin() {
     } catch (err) { setError(err.message); }
   }
 
+  async function revokeInvite(inviteId) {
+    if (!confirm('Invite widerrufen? Der Link wird damit unbrauchbar.')) return;
+    setError('');
+    try {
+      await fetchJson(`/api/admin/invites/${inviteId}`, { method: 'DELETE' });
+      await load();
+    } catch (err) { setError(err.message); }
+  }
+
   async function resetPassword(userId) {
     const pw = prompt('Neues Passwort:');
     if (!pw) return;
@@ -121,7 +130,10 @@ export default function Admin() {
           <ul className="invite-list">
             {invites.map(inv => (
               <li key={inv.id}>
-                {inv.username} — {inv.used ? 'eingelöst' : 'offen'}
+                <span>{inv.username} — {inv.used ? 'eingelöst' : 'offen'}</span>
+                {!inv.used && (
+                  <button onClick={() => revokeInvite(inv.id)} title="Link unbrauchbar machen">Widerrufen</button>
+                )}
               </li>
             ))}
           </ul>

@@ -51,5 +51,14 @@
     "UNSUPPORTED_TYPE": "Nur PDF, TXT und MD werden unterstützt.",
     "FILE_TOO_LARGE": "Datei zu groß (PDF max. 50 MB, TXT/MD max. 10 MB).",
     "EXTRACTION_FAILED": "Inhalt konnte nicht extrahiert werden."
+  },
+  "register": {
+    "for": "Registrierung für: {{username}}",
+    "loading": "Invite wird geprüft…",
+    "invalid": "Dieser Einladungs-Link ist ungültig, bereits verwendet oder abgelaufen.",
+    "password": "Passwort (min. 8 Zeichen)",
+    "password2": "Passwort wiederholen",
+    "mismatch": "Passwörter stimmen nicht überein.",
+    "create": "Account anlegen"
   }
 }

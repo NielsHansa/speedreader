@@ -52,6 +52,18 @@ router.post('/invites', authRequired, adminRequired, (req, res) => {
   res.json({ username, token, expires_at: expiresAt });
 });
 
+// Invite-Info für die Registrierungs-Seite (Username anzeigen, ohne Token zu verbrauchen)
+router.get('/invite-info', (req, res) => {
+  const { token } = req.query || {};
+  if (!token) return res.status(400).json({ error: 'Token required' });
+  const invite = get('SELECT username, expires_at, used FROM invites WHERE token = ?', [token]);
+  if (!invite || invite.used) return res.status(404).json({ error: 'Invalid or used invite' });
+  if (invite.expires_at && new Date(invite.expires_at) < new Date()) {
+    return res.status(404).json({ error: 'Invite expired' });
+  }
+  res.json({ username: invite.username });
+});
+
 // Invite einlösen (registrieren via Invite-URL)
 router.post('/register', (req, res) => {
   const { token, password } = req.body || {};

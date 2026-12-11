@@ -56,4 +56,13 @@ router.get('/invites', (_req, res) => {
   res.json(all('SELECT * FROM invites ORDER BY created_at DESC LIMIT 50'));
 });
 
+// Invite widerrufen (offene Invite löschen — der Link wird unbrauchbar)
+router.delete('/invites/:id', (req, res) => {
+  const invite = get('SELECT id, used FROM invites WHERE id = ?', [req.params.id]);
+  if (!invite) return res.status(404).json({ error: 'Invite not found' });
+  if (invite.used) return res.status(400).json({ error: 'Invite already used' });
+  run('DELETE FROM invites WHERE id = ?', [invite.id]);
+  res.json({ ok: true });
+});
+
 export default router;

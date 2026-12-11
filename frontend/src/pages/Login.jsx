@@ -1,11 +1,18 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, setToken } from '../api.js';
 
 export default function Login() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Invite-Link? → weiter zur Registrierung
+  useEffect(() => {
+    const invite = searchParams.get('invite');
+    if (invite) navigate(`/register?token=${encodeURIComponent(invite)}`, { replace: true });
+  }, [searchParams, navigate]);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
