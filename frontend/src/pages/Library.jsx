@@ -60,13 +60,20 @@ export default function Library() {
   }
 
   async function remove(id) {
-    if (!confirm(t('library.deleteConfirm'))) return;
+    // Zwei-Stufen-Löschen statt window.confirm(): Das blockiert in Safari-PWA (Standalone) teils ohne Dialog und gibt sofort false zurück — Button wirkt dann "tut nichts".
+    if (armedDelete !== id) {
+      setArmedDelete(id);
+      setTimeout(() => setArmedDelete(cur => (cur === id ? null : cur)), 4000);
+      return;
+    }
+    setArmedDelete(null);
     await api.deleteItem(id);
     await load();
   }
 
   // Bearbeiten: Titel + Tags inline
   const [editingId, setEditingId] = useState(null);
+  const [armedDelete, setArmedDelete] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editTags, setEditTags] = useState('');
 
@@ -153,7 +160,11 @@ export default function Library() {
                   </div>
                   <span className="item-actions">
                     <button className="edit-btn" onClick={() => beginEdit(item)}>✎</button>
-                    <button className="delete-btn" onClick={() => remove(item.id)}>🗑</button>
+                    <button
+                      className={"delete-btn" + (armedDelete === item.id ? " armed" : "")}
+                      onClick={() => remove(item.id)}
+                      title={armedDelete === item.id ? 'Nochmal tippen zum Löschen' : 'Löschen'}
+                    >{armedDelete === item.id ? '❗' : '🗑'}</button>
                   </span>
                 </>
               )}

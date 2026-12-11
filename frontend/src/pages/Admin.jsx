@@ -14,6 +14,7 @@ export default function Admin() {
   const [inviteName, setInviteName] = useState('');
   const [inviteUrl, setInviteUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [armedConfirm, setArmedConfirm] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -90,7 +91,13 @@ export default function Admin() {
   }
 
   async function revokeInvite(inviteId) {
-    if (!confirm('Invite widerrufen? Der Link wird damit unbrauchbar.')) return;
+    // Zwei-Stufen-Confirm statt window.confirm(): blockiert teils in Safari-PWA (kein Dialog, sofort false)
+    if (armedConfirm !== 'invite-' + inviteId) {
+      setArmedConfirm('invite-' + inviteId);
+      setTimeout(() => setArmedConfirm(cur => (cur === 'invite-' + inviteId ? null : cur)), 4000);
+      return;
+    }
+    setArmedConfirm(null);
     setError('');
     try {
       await fetchJson(`/api/admin/invites/${inviteId}`, { method: 'DELETE' });
@@ -109,7 +116,12 @@ export default function Admin() {
   }
 
   async function deleteUser(userId) {
-    if (!confirm('User inkl. Bibliothek löschen?')) return;
+    if (armedConfirm !== 'user-' + userId) {
+      setArmedConfirm('user-' + userId);
+      setTimeout(() => setArmedConfirm(cur => (cur === 'user-' + userId ? null : cur)), 4000);
+      return;
+    }
+    setArmedConfirm(null);
     try {
       await fetchJson(`/api/admin/users/${userId}`, { method: 'DELETE' });
       await load();
@@ -165,7 +177,11 @@ export default function Admin() {
                   {!inv.used && (
                     <>
                       <button onClick={() => copyText(inviteLink(inv.token))} title="Invite-Link kopieren">📋</button>
-                      <button onClick={() => revokeInvite(inv.id)} title="Link unbrauchbar machen">Widerrufen</button>
+                      <button
+                        className={"revoke-btn" + (armedConfirm === 'invite-' + inv.id ? ' armed' : '')}
+                        onClick={() => revokeInvite(inv.id)}
+                        title="Link unbrauchbar machen"
+                      >{armedConfirm === 'invite-' + inv.id ? 'Sicher?' : 'Widerrufen'}</button>
                     </>
                   )}
                 </span>
@@ -183,7 +199,10 @@ export default function Admin() {
               <span>{u.username} ({u.role})</span>
               <span>
                 <button onClick={() => resetPassword(u.id)}>Passwort</button>
-                <button onClick={() => deleteUser(u.id)}>🗑</button>
+                <button
+                  className={"delete-btn" + (armedConfirm === 'user-' + u.id ? ' armed' : '')}
+                  onClick={() => deleteUser(u.id)}
+                >{armedConfirm === 'user-' + u.id ? '❗' : '🗑'}</button>
               </span>
             </li>
           ))}
